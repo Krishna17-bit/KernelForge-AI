@@ -1,255 +1,84 @@
-# KernelForge AI — GPU Kernel & Inference Optimization Workbench
+# KernelForge AI
 
-**KernelForge AI** is a local GPU and inference optimization workbench for CUDA-aware benchmarking, Triton kernel experimentation, PyTorch baseline comparison, autotuning, model-serving export, and forward-deployed engineering style performance reports.
+Local CPU/GPU kernel benchmarking and inference performance workbench.
 
-It is designed to test advanced AI systems capability beyond normal RAG/chatbot apps: GPU systems thinking, performance benchmarking, correctness testing, Triton kernel awareness, inference serving, profiling, and deployment recommendations.
+## Business problem
 
-The app runs safely on normal CPU laptops and unlocks GPU/Triton paths automatically when PyTorch, CUDA, and Triton are available.
+AI systems engineers need reproducible latency comparisons, numerical checks and clear records of the backend and hardware used.
 
----
+## Intended users
 
-## Why this project exists
+Inference engineers, performance engineers and applied ML developers.
 
-Modern AI systems are not only about model accuracy. Production AI teams also care about:
+## Implemented capabilities
 
-- latency
-- throughput
-- GPU cost
-- p50 / p95 / p99 behavior
-- memory bandwidth
-- batching strategy
-- inference serving
-- correctness after optimization
-- rollback plans
-- monitoring and observability
+NumPy and optional PyTorch benchmark paths, a custom Triton vector-add path and autotuning sweep, environment probing, and generation of example serving configuration and client code.
 
-KernelForge AI gives a practical local workspace to explore those ideas.
+## System architecture
 
----
-
-## Features
-
-### System Check
-
-- Detects Python version
-- Detects operating system and CPU count
-- Detects RAM
-- Detects PyTorch installation
-- Detects CUDA availability
-- Detects GPU name and VRAM
-- Detects Triton language package
-- Detects CuPy, Numba, ONNX availability
-- Reads `nvidia-smi` when available
-- Produces environment recommendations
-
-### Kernel Benchmark Lab
-
-Compare multiple backends:
-
-- NumPy CPU baseline
-- PyTorch CPU
-- PyTorch CUDA
-- `torch.compile` where available
-- custom Triton vector-add kernel when available
-
-Supported benchmark operations:
-
-- vector add
-- matrix multiplication
-- softmax
-- GELU
-- layer norm
-- reduction sum
-
-Metrics include:
-
-- p50 latency
-- p95 latency
-- mean latency
-- throughput estimate
-- memory bandwidth estimate
-- correctness error
-- benchmark status
-- backend notes
-
-### Triton Kernel Editor
-
-Includes editable/exportable Triton kernel templates:
-
-- vector add
-- softmax
-- RMSNorm
-- block matrix multiplication skeleton
-
-You can inspect code, edit it, download one kernel, or download all templates as a ZIP.
-
-### Autotune Playground
-
-Runs Triton vector-add block-size sweeps when CUDA + Triton are available.
-
-Autotune variables:
-
-- block size
-- dtype
-- tensor size
-- repeat count
-
-Outputs:
-
-- latency table
-- best configuration
-- skipped status when GPU/Triton is unavailable
-
-### Inference Benchmark
-
-Benchmarks a toy MLP to study inference latency and throughput tradeoffs.
-
-Modes:
-
-- NumPy CPU
-- PyTorch CPU
-- PyTorch CUDA
-- optional `torch.compile`
-
-Configurable:
-
-- batch sizes
-- input dimension
-- hidden dimension
-- output dimension
-- dtype
-- repeat count
-
-### Model Serving Export
-
-Generates a NVIDIA Triton Inference Server repository template:
-
-- `config.pbtxt`
-- model repository directory layout
-- client script
-- deployment notes
-- Docker command
-- `perf_analyzer` commands
-- dynamic batching config
-- instance group suggestion
-
-### Profiler Report
-
-Generates a markdown report with:
-
-- system summary
-- kernel benchmark table
-- inference benchmark table
-- bottleneck hypothesis
-- deployment recommendation
-- next optimization steps
-
-### Recommendation
-
-- whether the workload is GPU-worthy
-- whether PyTorch, Triton kernels, or serving optimization is the next step
-- what benchmark result is currently best
-- what production risks remain
-- what to test next before deployment
-
-### Export Center
-
-Exports:
-
-- audit JSON
-- markdown performance report
-- kernel benchmark CSV
-- inference benchmark CSV
-- Triton serving repository ZIP
-- kernel templates ZIP
-
----
-
-## Tech Stack
-
-| Layer | Technology |
-|---|---|
-| UI | Streamlit |
-| Benchmarking | NumPy, optional PyTorch |
-| GPU kernels | optional OpenAI Triton language |
-| Inference baseline | NumPy / PyTorch / torch.compile |
-| Serving export | NVIDIA Triton Inference Server templates |
-| Charts | Plotly |
-| System probe | psutil, nvidia-smi |
-| Optional AI narrative | Gemini API |
-| Reports | Markdown, CSV, JSON |
-
----
-
-## Installation
-
-### Standard local install
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\activate
-pip install -r requirements.txt
-copy .env.example .env
-streamlit run app.py
+```mermaid
+flowchart LR
+    UI[Streamlit lab] --> Probe[System capability probe]
+    UI --> Runner[Benchmark runner]
+    Runner --> CPU[NumPy and optional PyTorch CPU]
+    Runner --> GPU[Optional CUDA and Triton]
+    Runner --> Metrics[Timing and correctness]
+    UI --> Export[Serving configuration ZIP]
 ```
 
-### macOS / Linux
+## Technology stack
+
+Python, NumPy, Streamlit, optional PyTorch/CUDA/Triton and pytest.
+
+## Repository structure
+
+`src/` contains the benchmark, inference and serving export logic. `sample_kernels/` contains editable templates. `examples/` contains a CPU runner.
+
+## Quick start
+
+From a fresh clone, activate a Python virtual environment before installing dependencies. The terminal examples below use separate shell commands from the same start directory unless the snippet changes directory.
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env
-streamlit run app.py
+python -m pip install -r requirements.txt pytest
+streamlit run app.py --server.address 127.0.0.1
 ```
 
----
+## Reproducible demonstration
 
-## Optional GPU packages
-
-The base app intentionally does not force heavy GPU installs. Install the correct PyTorch build for your CUDA version from the official PyTorch instructions.
-
-Example only:
+Run from the project directory containing the installed source. For the repositories with a nested app, follow the working directory shown in the command.
 
 ```bash
-pip install torch torchvision torchaudio
+python -m examples.cpu_benchmark
 ```
 
-For Triton kernels:
+### Example input and output
+
+One verified Linux x86_64 run with Python 3.12.14 and NumPy 2.5.5 reported NumPy on CPU, float32, 1,000,000 elements, p50 0.087 ms, p95 0.111 ms and max absolute error 0.0. It uses seeded inputs, three warmups and 20 timed repeats. The NumPy error is a repeatability check against its reference. Timing varies by host.
+
+## Testing
+
+Install pytest if your project requirements did not already install it.
 
 ```bash
-pip install triton
+python -m pytest -q
 ```
 
-On some Windows systems, Triton support may depend on environment and package availability. The app still runs in CPU-safe mode.
+## Security and privacy
 
----
+Use trusted Python and kernel inputs. Serving export contains templates and a generated client. Review them before running a serving stack.
 
-## Optional AI Narrative Mode
+## Deployment boundaries
 
-Open `.env` and add:
+Use the terminal runner or local UI to explore backends. For GPU validation, install PyTorch and Triton compatible with the local driver, record their versions and GPU identity in System Check, enable CUDA and Triton in the benchmark panel, and compare the vector-add result with the CPU reference. Report only rows with status ok and an explicitly named backend.
 
-```env
-GEMINI_API_KEY=your_key_here
-GEMINI_MODEL=gemini-2.5-pro
-```
-Benchmarks and exports work even without an API key.
+## Known limitations
 
----
+GPU results were not captured in the verified CPU run. Custom execution covers Triton vector add. Other Triton samples are templates. Throughput and bandwidth are estimates. Export does not include model weights.
 
-## Quick Test
+## Roadmap
 
-1. Run the app.
-2. Open **System Check**.
-3. Open **Kernel Lab**.
-4. Choose `vector_add`.
-5. Click **Run kernel benchmark**.
-6. Open **Triton Kernel Editor** and download kernel templates.
-7. Open **Inference Benchmark** and run the toy MLP sweep.
-8. Open **Model Serving Export** and download the serving template ZIP.
-9. Open **Profiler Report** and download the performance report.
+Add broader cross-backend parity checks, fixed hardware profiles and a serving integration smoke test.
 
+## License
 
-## Disclaimer
-
-This project is an engineering workbench and educational optimizer. Benchmark results depend heavily on machine, drivers, CUDA version, installed packages, tensor shape, dtype, warmup count, and background load. Always validate with production-like traffic before making deployment or infrastructure decisions.
+No standalone license file was found in this checkout.
