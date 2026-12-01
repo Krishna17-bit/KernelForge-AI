@@ -35,3 +35,12 @@ def test_serving_archive_contains_config_and_valid_python():
         assert "dynamic_batching {" not in config
         client = next(name for name in bundle.namelist() if name.endswith(".py"))
         compile(bundle.read(client), client, "exec")
+
+
+def test_serving_configuration_respects_max_batch_size():
+    from src.serving_export import make_config_pbtxt
+
+    config = make_config_pbtxt("demo", 8, 16, 4)
+    assert "preferred_batch_size: [ 4, 8 ]" in config
+    config = make_config_pbtxt("demo", 0, 16, 4)
+    assert "dynamic_batching {" not in config

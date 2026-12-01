@@ -53,7 +53,7 @@ python -m examples.cpu_benchmark
 
 ### Example input and output
 
-One verified Linux x86_64 run with Python 3.12.14 and NumPy 2.5.5 reported NumPy on CPU, float32, 1,000,000 elements, p50 0.087 ms, p95 0.111 ms and max absolute error 0.0. It uses seeded inputs, three warmups and 20 timed repeats. The NumPy error is a repeatability check against its reference. Timing varies by host.
+One verified Linux x86_64 run with Python 3.12.14 and NumPy 2.5.5 reported NumPy on CPU, float32, 1,000,000 elements, p50 0.088 ms, p95 0.104 ms and max absolute error 0.0. It uses seeded inputs, three warmups and 20 timed repeats. The NumPy error is a repeatability check against its reference. Timing varies by host.
 
 ## Testing
 
