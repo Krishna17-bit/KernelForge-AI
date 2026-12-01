@@ -6,12 +6,11 @@ from pathlib import Path
 
 
 def make_config_pbtxt(model_name: str, max_batch_size: int, input_dim: int, output_dim: int, backend: str = "onnxruntime", dynamic_batching: bool = True) -> str:
-    batching = f'''
-dynamic_batching {{
-  preferred_batch_size: [ 4, 8, 16, 32 ]
-  max_queue_delay_microseconds: 1000
-}}
-''' if dynamic_batching else ""
+    batching = ""
+    if dynamic_batching and max_batch_size > 0:
+        preferred = [size for size in (4, 8, 16, 32) if size <= max_batch_size]
+        preferred_field = f"  preferred_batch_size: [ {', '.join(map(str, preferred))} ]\n" if preferred else ""
+        batching = f"\ndynamic_batching {{\n{preferred_field}  max_queue_delay_microseconds: 1000\n}}\n"
     return f'''name: "{model_name}"
 backend: "{backend}"
 max_batch_size: {max_batch_size}
